@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulador 3D del cierzo en una plaza de Zaragoza con el viento real de AEMET, física Havok y realidad virtual WebXR.">
+  <title>Simulador de cierzo · Zaragoza</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌬️%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="saltar" href="#controles">Saltar a los controles</a>
+
+  <main>
+    <h1 class="oculto">Simulador de cierzo en Zaragoza</h1>
+
+    <canvas id="lienzo" tabindex="0"
+      aria-label="Plaza 3D de Zaragoza. Arrastra con el ratón para girar la cámara, usa la rueda para acercarte y arrastra un objeto para cogerlo y lanzarlo."></canvas>
+
+    <div id="carga" class="carga" role="status">
+      <p>Montando la plaza y consultando a AEMET…</p>
+    </div>
+
+    <section class="panel panel--datos" aria-labelledby="titulo-datos">
+      <h2 id="titulo-datos">Viento ahora</h2>
+      <p class="fuente" id="fuente">Cargando datos…</p>
+
+      <div class="lectura">
+        <svg class="brujula" viewBox="-50 -50 100 100" aria-hidden="true">
+          <circle r="46" class="brujula__aro"/>
+          <text y="-32" class="brujula__letra">N</text>
+          <text x="34" y="4" class="brujula__letra">E</text>
+          <text y="40" class="brujula__letra">S</text>
+          <text x="-34" y="4" class="brujula__letra">O</text>
+          <g id="flecha"><path d="M0 -30 L8 10 L0 4 L-8 10 Z" class="brujula__flecha"/></g>
+        </svg>
+        <div>
+          <p class="velocidad"><span id="velocidad">–</span> <abbr title="kilómetros por hora">km/h</abbr></p>
+          <p id="beaufort" class="beaufort">–</p>
+        </div>
+      </div>
+
+      <dl class="detalles">
+        <div><dt>Rachas</dt><dd id="racha">–</dd></div>
+        <div><dt>Dirección</dt><dd id="direccion">–</dd></div>
+        <div><dt>Temperatura</dt><dd id="temperatura">–</dd></div>
+        <div><dt>En la plaza</dt><dd id="local">–</dd></div>
+      </dl>
+      <p id="aviso-cierzo" class="aviso" hidden>Sopla cierzo</p>
+
+      <figure class="serie" id="serie" hidden>
+        <svg viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-labelledby="serie-desc">
+          <polyline id="serie-racha" class="serie__racha"/>
+          <polyline id="serie-media" class="serie__media"/>
+        </svg>
+        <figcaption id="serie-desc">Últimas horas en la estación: velocidad media (línea continua) y rachas (discontinua).</figcaption>
+      </figure>
+
+      <p class="estado" id="estado" aria-live="polite"></p>
+    </section>
+
+    <section class="panel panel--controles" id="controles" aria-labelledby="titulo-controles">
+      <h2 id="titulo-controles">Controles</h2>
+
+      <fieldset>
+        <legend>Origen del viento</legend>
+        <label><input type="radio" name="modo" value="real" checked> Datos de AEMET</label>
+        <label><input type="radio" name="modo" value="manual"> Manual</label>
+      </fieldset>
+
+      <div class="campo">
+        <label for="ctl-velocidad">Velocidad media: <output id="out-velocidad" for="ctl-velocidad">43 km/h</output></label>
+        <input type="range" id="ctl-velocidad" min="0" max="120" step="1" value="43" disabled>
+      </div>
+      <div class="campo">
+        <label for="ctl-direccion">Viene del: <output id="out-direccion" for="ctl-direccion">300° (ONO)</output></label>
+        <input type="range" id="ctl-direccion" min="0" max="359" step="1" value="300" disabled>
+      </div>
+
+      <div class="botones">
+        <button type="button" id="btn-rafaga">Lanzar ráfaga <kbd>Espacio</kbd></button>
+        <button type="button" id="btn-reiniciar">Recolocar terraza <kbd>R</kbd></button>
+        <button type="button" id="btn-sonido" aria-pressed="false">Sonido del viento <kbd>S</kbd></button>
+        <button type="button" id="btn-actualizar">Actualizar AEMET</button>
+      </div>
+      <p class="ayuda">Arrastra cualquier silla, sombrilla o papel para cogerlo y suéltalo para lanzarlo. En realidad virtual, apunta y mantén el gatillo.</p>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
