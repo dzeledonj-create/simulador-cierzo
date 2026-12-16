@@ -1,7 +1,8 @@
 import {
   Color3, LockConstraint, Mesh, MeshBuilder, PhysicsAggregate, PhysicsBody, PhysicsMotionType,
-  PhysicsShapeContainer, PhysicsShapeCylinder, PhysicsShapeType, StandardMaterial, Vector3,
+  PhysicsShapeContainer, PhysicsShapeCylinder, PhysicsShapeType, Vector3,
 } from '@babylonjs/core';
+import { materialPBR } from './materiales.js';
 import { texturaPeriodico, texturaPizarra } from './texturas.js';
 
 // Terraza en la mitad sur de la plaza. Todo es dinámico y recibe viento.
@@ -18,12 +19,7 @@ for (let fila = 0; fila < 2; fila++) {
 const SOMBRILLAS = [new Vector3(-16, 0, -15), new Vector3(-6, 0, -15), new Vector3(4, 0, -15), new Vector3(14, 0, -15), new Vector3(-11, 0, -9.5), new Vector3(9, 0, -9.5)];
 const PIZARRAS = [new Vector3(-24, 0, -10), new Vector3(0, 0, -7.5), new Vector3(22, 0, -11)];
 
-function mat(scene, nombre, color, extra = {}) {
-  const m = new StandardMaterial(nombre, scene);
-  m.diffuseColor = color;
-  m.specularColor = new Color3(0.15, 0.15, 0.15);
-  return Object.assign(m, extra);
-}
+const mat = (scene, nombre, color, opciones = {}) => materialPBR(scene, nombre, { color, rugosidad: 0.5, ...opciones });
 
 function unir(nombre, partes) {
   const m = Mesh.MergeMeshes(partes, true, true, undefined, false, true);
@@ -56,7 +52,7 @@ function crearPlantillas(scene) {
     return s;
   });
 
-  const mAlu = mat(scene, 'mAluminio', new Color3(0.7, 0.72, 0.74), { specularColor: new Color3(0.6, 0.6, 0.6) });
+  const mAlu = mat(scene, 'mAluminio', new Color3(0.8, 0.81, 0.83), { metal: 1, rugosidad: 0.35 });
   {
     const tapa = MeshBuilder.CreateCylinder('t', { diameter: 0.7, height: 0.03, tessellation: 24 }, scene);
     tapa.position.y = 0.735;
@@ -71,7 +67,7 @@ function crearPlantillas(scene) {
 
   {
     const v = MeshBuilder.CreateCylinder('plantillaVaso', { diameterTop: 0.08, diameterBottom: 0.06, height: 0.11, tessellation: 12 }, scene);
-    v.material = mat(scene, 'mVaso', new Color3(0.95, 0.75, 0.25), { alpha: 0.75 });
+    v.material = mat(scene, 'mVaso', new Color3(0.95, 0.75, 0.25), { alfa: 0.75, rugosidad: 0.08 });
     p.vaso = v;
     v.setEnabled(false);
   }
@@ -81,25 +77,24 @@ function crearPlantillas(scene) {
   p.sombrillas = lonas.map((c, i) => {
     const palo = MeshBuilder.CreateCylinder('palo', { diameter: 0.05, height: 2.35 }, scene);
     palo.position.y = 1.175;
-    palo.material = mat(scene, `mPalo${i}`, new Color3(0.45, 0.33, 0.22));
+    palo.material = mat(scene, `mPalo${i}`, new Color3(0.45, 0.33, 0.22), { rugosidad: 0.65 });
     const lona = MeshBuilder.CreateCylinder('lona', { diameterTop: 0.04, diameterBottom: 2.6, height: 0.45, tessellation: 8 }, scene);
     lona.position.y = 2.15;
-    lona.material = mat(scene, `mLona${i}`, c, { backFaceCulling: false });
+    lona.material = mat(scene, `mLona${i}`, c, { rugosidad: 0.9, dobleCara: true });
     const s = unir(`plantillaSombrilla${i}`, [palo, lona]);
     s.setEnabled(false);
     return s;
   });
   {
     const b = MeshBuilder.CreateCylinder('plantillaBase', { diameter: 0.55, height: 0.12, tessellation: 20 }, scene);
-    b.material = mat(scene, 'mBase', new Color3(0.2, 0.2, 0.22));
+    b.material = mat(scene, 'mBase', new Color3(0.2, 0.2, 0.22), { rugosidad: 0.8 });
     p.base = b;
     b.setEnabled(false);
   }
 
   // Pizarra de caballete: dos tableros inclinados (forma de A).
   {
-    const m = mat(scene, 'mPizarra', new Color3(1, 1, 1));
-    m.diffuseTexture = texturaPizarra(scene);
+    const m = mat(scene, 'mPizarra', new Color3(1, 1, 1), { textura: texturaPizarra(scene), rugosidad: 0.85 });
     const a = MeshBuilder.CreateBox('pa', { width: 0.6, height: 0.95, depth: 0.03 }, scene);
     a.position.set(0, 0.46, -0.1);
     a.rotation.x = -0.21;
@@ -112,8 +107,7 @@ function crearPlantillas(scene) {
   }
 
   {
-    const m = mat(scene, 'mPeriodico', new Color3(1, 1, 1), { backFaceCulling: false });
-    m.diffuseTexture = texturaPeriodico(scene);
+    const m = mat(scene, 'mPeriodico', new Color3(1, 1, 1), { textura: texturaPeriodico(scene), rugosidad: 0.95, dobleCara: true });
     const h = MeshBuilder.CreateBox('plantillaPapel', { width: 0.22, height: 0.008, depth: 0.3 }, scene);
     h.material = m;
     p.papel = h;
@@ -198,12 +192,15 @@ export function crearMobiliario({ scene, sombras, arrastre, registro }) {
   function montar() {
     MESAS.forEach((p, i) => {
       const rot = (i * 0.37) % 0.6;
-      alta(plantillas.mesa, p, rot, { forma: PhysicsShapeType.CONVEX_HULL, masa: 9 }, { area: 0.32, cd: 1.1, puntoLocal: new Vector3(0, 0.55, 0) });
+      // Mesa: de canto apenas ofrece el tablero y el pie; desde arriba, el tablero entero.
+      alta(plantillas.mesa, p, rot, { forma: PhysicsShapeType.CONVEX_HULL, masa: 9, friccion: 0.55, rebote: 0.1 },
+        { area: 0.15, areaLocal: new Vector3(0.14, 0.38, 0.14), cd: 1.2, puntoLocal: new Vector3(0, 0.6, 0) });
       for (let k = 0; k < 4; k++) {
         const a = rot + (k * Math.PI) / 2;
         const sp = p.add(new Vector3(Math.sin(a) * 0.62, 0.005, Math.cos(a) * 0.62));
-        alta(plantillas.sillas[(i + k) % 3], sp, a, { forma: PhysicsShapeType.CONVEX_HULL, masa: 3.5, friccion: 0.5 },
-          { area: 0.42, cd: 1.15, puntoLocal: new Vector3(0, 0.6, 0.1) });
+        // Silla de plástico sobre granito: μ ≈ 0,45. El respaldo (+Z) es lo que más recibe.
+        alta(plantillas.sillas[(i + k) % 3], sp, a, { forma: PhysicsShapeType.CONVEX_HULL, masa: 3.5, friccion: 0.45, rebote: 0.2 },
+          { area: 0.3, areaLocal: new Vector3(0.22, 0.24, 0.36), cd: 1.2, puntoLocal: new Vector3(0, 0.6, 0.1) });
       }
       const vasos = 1 + (i % 3);
       for (let k = 0; k < vasos; k++) {
@@ -219,7 +216,7 @@ export function crearMobiliario({ scene, sombras, arrastre, registro }) {
       const base = sobreMesa ? MESAS[i] : new Vector3(-24 + Math.random() * 48, 0, -20 + Math.random() * 40);
       const pp = base.add(new Vector3((Math.random() - 0.5) * 0.3, sobreMesa ? 0.76 : 0.02, (Math.random() - 0.5) * 0.3));
       alta(plantillas.papel, pp, Math.random() * 6, { forma: PhysicsShapeType.BOX, masa: 0.015, friccion: 0.5, rebote: 0, amortAngular: 1.5 },
-        { tipo: 'placa', area: 0.066, cn: 1.25, cf: 0.08, normalLocal: new Vector3(0, 1, 0), aleteo: 0.00005 });
+        { tipo: 'placa', area: 0.066, cn: 1.25, cf: 0.08, cuerda: 0.3, normalLocal: new Vector3(0, 1, 0), aleteo: 0.00003 });
     }
   }
 

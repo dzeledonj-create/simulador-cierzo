@@ -52,6 +52,14 @@ npm start                 # http://localhost:3000 (sirve dist/ y /api/viento)
 - **Peatones**: el modelo y la animación son procedurales. Llevan un colisionador cinemático que empuja el mobiliario.
 - **Otros efectos**: la bandera de Aragón, el anemómetro, la veleta, las estelas de viento, el polvo y el chorro de la fuente también responden al viento local.
 
+## Realismo
+- **Texturas con relieve** (`src/escena/texturas.js`): losas de granito, asfalto, ladrillo, sillería, revoco con balconeras, tejas vidriadas y corteza de plátano. Se generan por código con mapa de color, de normales y de rugosidad, sin descargar imágenes.
+- **Geometría** (`src/escena/plaza.js`, `geometria.js`): soportales con arcos de medio punto, balcones de forja, escaparates, basílica con pilastras, ventanales, portadas, cúpulas sobre tambor y torres con cuerpo de campanas, fuente con taza, farolas fernandinas y plátanos con ramas y hojas.
+- **Viento** (`src/fisica/viento.js`): turbulencia que viaja con el viento, con intensidad deducida de la relación racha/media de AEMET; rachas que cruzan la plaza cada 15–40 s; perfil vertical urbano; abrigo a sotavento de los edificios.
+- **Objetos** (`src/fisica/arrastre.js`): el área frontal depende de la orientación, la velocidad relativa incluye el giro del objeto y el centro de presión de papeles y sombreros se desplaza, por eso aletean y dan vueltas.
+- **Peatones** (`src/escena/peatones.js`): ciclo de marcha con rodillas y tobillos, braceo, faldón del abrigo que ondea, paso más corto y piernas abiertas con viento fuerte, brazo delante de la cara, giro de espaldas a las rachas y traspiés.
+## Calidad gráfica
+Materiales físicos (PBR), cielo físico que se refleja en los materiales, tone mapping ACES y sombras suaves (`src/escena/ambiente.js` y `src/escena/materiales.js`). En escritorio se añade oclusión ambiental (SSAO) y sombras de 4096 px. En móviles y visores se desactivan. Para forzar un modo: `http://localhost:5173/?calidad=alta` o `?calidad=baja`.
 ## Realidad virtual
 
 WebXR exige HTTPS o `localhost`. Para probar en unas Meta Quest conectadas por USB:

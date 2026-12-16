@@ -4,6 +4,7 @@ import havokWasm from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url';
 
 import { SonidoViento } from './audio.js';
 import { obtenerViento } from './datos/aemet.js';
+import { crearPostproceso } from './escena/ambiente.js';
 import { crearMobiliario } from './escena/mobiliario.js';
 import { crearPeatones } from './escena/peatones.js';
 import { crearPlaza } from './escena/plaza.js';
@@ -25,7 +26,10 @@ async function arrancar() {
   const havok = await HavokPhysics({ locateFile: () => havokWasm });
   scene.enablePhysics(new Vector3(0, -9.81, 0), new HavokPlugin(true, havok));
 
-  const camara = new ArcRotateCamera('camara', -Math.PI / 2 - 0.35, 1.12, 34, new Vector3(0, 1, -6), scene);
+  const camara = new ArcRotateCamera('camara', -Math.PI / 2 - 0.35, 0.95, 28, new Vector3(0, 1, -2), scene);
+  // La cámara choca con los edificios en vez de atravesarlos.
+  camara.checkCollisions = true;
+  camara.collisionRadius = new Vector3(0.8, 0.8, 0.8);
   camara.lowerRadiusLimit = 4;
   camara.upperRadiusLimit = 75;
   camara.upperBetaLimit = 1.48;
@@ -38,9 +42,11 @@ async function arrancar() {
   const arrastre = new SistemaArrastre(scene, viento);
   const registro = new Registro();
   const plaza = crearPlaza(scene);
+  viento.setObstaculos(plaza.obstaculos);
   const ctx = { scene, sombras: plaza.sombras, arrastre, registro };
   const mobiliario = crearMobiliario(ctx);
   const peatones = crearPeatones(ctx);
+  crearPostproceso(scene, camara);
   const interaccion = new Interaccion(scene, camara, lienzo, registro);
   const sonido = new SonidoViento();
 

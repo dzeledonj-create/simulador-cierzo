@@ -1,5 +1,6 @@
-import { Color3, MeshBuilder, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
+import { Color3, MeshBuilder, TransformNode, Vector3 } from '@babylonjs/core';
 import { AdvancedDynamicTexture, Button, Control, Grid, Rectangle, StackPanel, TextBlock } from '@babylonjs/gui';
+import { materialPBR } from '../escena/materiales.js';
 import { aKmh, beaufort, rumbo } from '../fisica/viento.js';
 
 // Panel informativo dentro de la plaza, con anemómetro y veleta encima.
@@ -10,8 +11,7 @@ export function crearPanel3D({ scene, sombras, viento, acciones, posicion = new 
   raiz.position.copyFrom(posicion);
   raiz.rotation.y = -0.35;
 
-  const mMetal = new StandardMaterial('mPanelMetal', scene);
-  mMetal.diffuseColor = new Color3(0.15, 0.16, 0.18);
+  const mMetal = materialPBR(scene, 'mPanelMetal', { color: new Color3(0.15, 0.16, 0.18), metal: 1, rugosidad: 0.45 });
   const poste = MeshBuilder.CreateCylinder('postePanel', { diameter: 0.12, height: 4.2 }, scene);
   poste.position.set(1.4, 2.1, 0.05);
   poste.parent = raiz;
@@ -83,8 +83,7 @@ export function crearPanel3D({ scene, sombras, viento, acciones, posicion = new 
   const bModo = boton('', acciones.alternarModo);
 
   // ---- Anemómetro de cazoletas y veleta ----
-  const mBlanco = new StandardMaterial('mAnemometro', scene);
-  mBlanco.diffuseColor = new Color3(0.92, 0.92, 0.9);
+  const mBlanco = materialPBR(scene, 'mAnemometro', { color: new Color3(0.92, 0.92, 0.9), rugosidad: 0.4 });
   const rotor = new TransformNode('rotorAnemometro', scene);
   rotor.parent = raiz;
   rotor.position.set(1.4, 4.3, 0.05);
